@@ -48,9 +48,9 @@
       const on = P.SLOTS.filter(([s]) => day[s]), warn = k >= now && P.dayMissing(day);
       h += '<button class="day' + (k === now ? ' today' : k < now ? ' past' : '') + '" data-a="day" data-v="' + k + '" aria-label="'
         + P.label(k) + (on.length ? ' ' + on.map(x => x[1]).join(', ') : '') + (warn ? ', 준비물 부족' : '') + '"><b class="' + (w === 0 ? 'sun' : w === 6 ? 'sat' : '') + '">' + d + '</b>'
-        + on.map(([s, n]) => '<span class="bar ' + s + '">' + n + (k >= now && P.missing(day[s]).length ? ' <em>!</em>' : '') + '</span>').join('') + '</button>';
+        + on.map(([s, n]) => '<span class="bar ' + s + '">' + n + '</span>').join('') + '</button>';
     }
-    h += '</div><p class="leg"><em>!</em> 장비·옷·표 중 없는 것이 있어요</p>';
+    h += '</div>';
     return h + '<h2>가장 가까운 일정</h2>' + (next ? card(next, now) : '<div class="empty">날짜를 누르면 일정을 넣을 수 있어요</div>');
   }
 
@@ -132,7 +132,7 @@
   const act = {
     tab(v) { tab = v; render(); scrollTo(0, 0); },
     today() { const d = new Date(); ym = [d.getFullYear(), d.getMonth() + 1]; render(); },
-    mon(v) { const d = new Date(ym[0], ym[1] - 1 + Number(v), 1); ym = [d.getFullYear(), d.getMonth() + 1]; render(); },
+    mon(v) { const d = new Date(ym[0], ym[1] - 1 + Number(v), 1); ym = [d.getFullYear(), d.getMonth() + 1]; render(); document.querySelector('.grid').classList.add(v > 0 ? 'next' : 'prev'); },
     day(v) { for (const k in undo) delete undo[k]; open = v; sheet(); },
     close,
     slot(s) {
@@ -160,6 +160,17 @@
     if (e.target.id === 'sheet') return close();
     const b = e.target.closest('[data-a]');
     if (b) act[b.dataset.a](b.dataset.v, b);
+  });
+  // 달력을 옆으로 밀기: 오른쪽 → 이전 달, 왼쪽 → 다음 달
+  let from = null;
+  const view = $('view');
+  view.addEventListener('touchstart', e => { from = tab === 'cal' && e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+  view.addEventListener('touchcancel', () => { from = null; });
+  view.addEventListener('touchend', e => {
+    if (!from) return;
+    const x = e.changedTouches[0].clientX - from[0], y = e.changedTouches[0].clientY - from[1];
+    from = null;
+    if (Math.abs(x) >= 50 && Math.abs(x) > Math.abs(y) * 1.5) act.mon(x > 0 ? -1 : 1);
   });
   document.addEventListener('input', e => {
     const x = e.target;
