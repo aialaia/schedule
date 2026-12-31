@@ -29,10 +29,18 @@
   function toast(m) { const e = $('toast'); e.textContent = m; e.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('show'), 2600); }
 
   /* ---------- 달력 ---------- */
+  const SCENE = '<svg aria-hidden="true" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax slice"><circle cx="296" cy="84" r="17" fill="#ffd98a"/>'
+    + '<path d="M-10 170L88 78L142 128L212 66L300 142L370 104V170Z" fill="#9cc6e3"/>'
+    + '<path d="M212 66L187 88L200 95L211 87L224 97L239 89ZM88 78L68 97L80 102L89 94L99 102L109 97Z" fill="#fff"/>'
+    + '<path d="M-10 170V148C60 122 120 160 195 144C260 130 310 142 370 132V170Z" fill="#fff"/>'
+    + '<path d="M30 150L40 122L50 150ZM50 152L57 132L64 152ZM312 145L322 117L332 145ZM296 146L303 127L310 146Z" fill="#4f8a78"/>'
+    + '<g fill="#fff"><circle cx="24" cy="92" r="3"/><circle cx="150" cy="84" r="2.5"/><circle cx="256" cy="76" r="2.5"/><circle cx="338" cy="80" r="3"/><circle cx="126" cy="104" r="2.5"/></g></svg>';
   function calendar() {
     const [y, m] = ym, first = new Date(y, m - 1, 1).getDay(), last = new Date(y, m, 0).getDate(), now = today();
-    let h = '<div class="mon"><h1>' + y + '년 ' + m + '월</h1><button class="td" data-a="today">오늘</button>'
-      + '<button data-a="mon" data-v="-1" aria-label="이전 달">‹</button><button data-a="mon" data-v="1" aria-label="다음 달">›</button></div><div class="grid">';
+    const next = P.upcoming(data, now)[0], left = next ? P.diff(now, next.k) : 0;
+    let h = '<div class="hero">' + SCENE + '<div class="mon"><h1><small>' + y + '년</small>' + m + '월</h1><button class="td" data-a="today">오늘</button>'
+      + '<button data-a="mon" data-v="-1" aria-label="이전 달">‹</button><button data-a="mon" data-v="1" aria-label="다음 달">›</button></div>'
+      + '<p>' + (next ? (left ? '다음 일정까지 ' + left + '일' : '오늘 일정이 있어요') : '') + '</p></div><div class="grid">';
     P.DOW.forEach((d, i) => { h += '<div class="dow' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + d + '</div>'; });
     for (let i = 0; i < first; i++) h += '<div class="day"></div>';
     for (let d = 1; d <= last; d++) {
@@ -40,11 +48,9 @@
       const on = P.SLOTS.filter(([s]) => day[s]), warn = k >= now && P.dayMissing(day);
       h += '<button class="day' + (k === now ? ' today' : k < now ? ' past' : '') + '" data-a="day" data-v="' + k + '" aria-label="'
         + P.label(k) + (on.length ? ' ' + on.map(x => x[1]).join(', ') : '') + (warn ? ', 준비물 부족' : '') + '"><b class="' + (w === 0 ? 'sun' : w === 6 ? 'sat' : '') + '">' + d + '</b>'
-        + '<span class="dots">' + P.SLOTS.map(([s]) => '<i class="' + (day[s] ? s : '') + '"></i>').join('') + '</span>'
-        + (warn ? '<span class="warn">!</span>' : '') + '</button>';
+        + on.map(([s, n]) => '<span class="bar ' + s + '">' + n + (k >= now && P.missing(day[s]).length ? ' <em>!</em>' : '') + '</span>').join('') + '</button>';
     }
-    h += '</div><div class="leg">' + P.SLOTS.map(([s, n]) => '<span><i class="' + s + '"></i>' + n + '</span>').join('') + '<span><b class="warn">!</b>없는 준비물 있음</span></div>';
-    const next = P.upcoming(data, now)[0];
+    h += '</div><p class="leg"><em>!</em> 장비·옷·표 중 없는 것이 있어요</p>';
     return h + '<h2>가장 가까운 일정</h2>' + (next ? card(next, now) : '<div class="empty">날짜를 누르면 일정을 넣을 수 있어요</div>');
   }
 
